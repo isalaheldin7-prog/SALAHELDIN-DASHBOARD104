@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Dashboard – Full</title>
+<style>
+:root{
+  --bg:#f8f9fa; --sidebar:#1e293b; --card:#ffffff;
+  --border:#e2e8f0; --text:#0f172a; --accent:#3b82f6;
+}
+body{
+  margin:0; font-family: system-ui, Arial, sans-serif;
+  background:var(--bg); color:var(--text);
+}
+.menu-toggle{
+  position:fixed; top:20px; left:20px; z-index:1001;
+  background:var(--sidebar); color:#fff; border:none;
+  padding:10px 14px; border-radius:8px; font-size:20px;
+  cursor:pointer;
+}
+.sidebar{
+  position:fixed; top:0; left:-60px; width:60px; height:100%;
+  background:var(--sidebar); padding-top:80px; transition:0.3s; z-index:1000;
+}
+.sidebar.open{ left:0; width:200px; }
+.sidebar div{
+  padding:14px; color:#fff; cursor:pointer; text-align:center;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+}
+.sidebar div:hover{ background:var(--accent); }
+.overlay{ display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:999;}
+.overlay.active{ display:block; }
+.content{ padding:100px 20px; max-width:900px; margin:auto;}
+.section{ display:none; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px;}
+.section.active{ display:block;}
+.form-group{ margin-bottom:16px;}
+label{ display:block; margin-bottom:6px; font-size:14px;}
+input, select{ width:100%; padding:10px; border:1px solid var(--border); border-radius:6px; font-size:14px;}
+button.save{ background:var(--accent); color:#fff; border:none; padding:12px 20px; border-radius:8px; cursor:pointer;}
+#tradeLog{ width:100%; border-collapse:collapse; margin-top:20px; overflow-x:auto; display:block;}
+#tradeLog th, #tradeLog td{ border:1px solid var(--border); padding:8px; text-align:center; font-size:12px; white-space:nowrap;}
+#tradeLog th{ background:var(--sidebar); color:#fff;}
+button.delete{ background:red; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;}
+button.export{ background:green; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; margin-top:10px;}
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+<div id="sidebar" class="sidebar">
+  <div onclick="openSection('dash')">🏠</div>
+  <div onclick="openSection('add')">➕</div>
+  <div onclick="openSection('history')">📋</div>
+  <div onclick="openSection('calendar')">📅</div>
+  <div onclick="openSection('chart')">📊</div>
+  <div onclick="openSection('settings')">⚙️</div>
+</div>
+
+<div id="overlay" class="overlay" onclick="toggleSidebar()"></div>
+
+<div class="content">
+
+<!-- Dashboard -->
+<div id="dash" class="section active">
+<h2>Dashboard – Funded Account</h2>
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-top:20px;">
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>رأس المال الثابت</strong><div id="initialCapital">10000</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>رأس المال الحالي</strong><div id="currentBalance">10000</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>DD المتبقي</strong><div id="dailyDrawdown">1000</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>MD المتبقي</strong><div id="maxDrawdown">2000</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>Target المتبقي</strong><div id="target">5000</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>Payout</strong><div id="payout">0</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>أكبر ربح</strong><div id="largestWin">0</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>أكبر خسارة</strong><div id="largestLoss">0</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>أكثر استراتيجية</strong><div id="mostStrategy">—</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>أكثر جلسة تداول</strong><div id="mostSession">—</div>
+  </div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;">
+    <strong>نسبة الحساب</strong><div id="accountPercent">0%</div>
+  </div>
+</div>
+</div>
+
+<!-- Add Trade -->
+<div id="add" class="section">
+<h2>Add Trade</h2>
+<div class="form-group"><label>الأصل / الزوج</label><input type="text" id="asset" placeholder="EURUSD"></div>
+<div class="form-group"><label>نوع الصفقة</label><select id="type"><option>Buy</option><option>Sell</option></select></div>
+<div class="form-group"><label>TP / SL / BE</label><select id="tpSlBe"><option>TP</option><option>SL</option><option>BE</option></select></div>
+<div class="form-group"><label>P/L</label><input type="number" id="pl"></div>
+<div class="form-group"><label>الاستراتيجية</label><input type="text" id="strategy"></div>
+<div class="form-group"><label>الجلسة</label><input type="text" id="session"></div>
+<div class="form-group"><label>مدة الصفقة</label><input type="text" id="duration"></div>
+<div class="form-group"><label>الحالة النفسية</label><select id="mood"><option>هادي</option><option>متوتر</option><option>مركز</option><option>مرتاح</option></select></div>
+<div class="form-group"><label>ملاحظات</label><input type="text" id="notes"></div>
+<button class="save" onclick="addTrade()">حفظ الصفقة</button>
+</div>
+
+<!-- History / Trade Log -->
+<div id="history" class="section">
+<h2>Trade Log</h2>
+<table id="tradeLog">
+<thead>
+<tr>
+<th>الأصل</th><th>نوع</th><th>TP/SL/BE</th><th>P/L</th><th>استراتيجية</th><th>جلسة</th><th>مدة</th><th>الحالة النفسية</th><th>ملاحظات</th><th>حذف</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+<button class="export" onclick="exportExcel()">تصدير Excel</button>
+</div>
+
+<!-- Chart -->
+<div id="chart" class="section">
+<h2>Chart – Account Progress</h2>
+<canvas id="dashboardChart" style="max-width:100%; height:400px;"></canvas>
+</div>
+
+<!-- Calendar -->
+<div id="calendar" class="section"><h2>Calendar</h2><p>تقويم التداول – لاحقًا.</p></div>
+
+<!-- Settings -->
+<div id="settings" class="section">
+<h2>Settings</h2>
+<div class="form-group"><label>رأس المال</label><input type="number" id="setCapital" value="10000"></div>
+<div class="form-group"><label>DD</label><input type="number" id="setDD" value="1000"></div>
+<div class="form-group"><label>MD</label><input type="number" id="setMD" value="2000"></div>
+<div class="form-group"><label>Target</label><input type="number" id="setTarget" value="5000"></div>
+<div class="form-group"><label>Payout</label><input type="number" id="setPayout" value="0"></div>
+<button class="save" onclick="updateSettings()">تحديث الإعدادات</button>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const sidebar=document.getElementById('sidebar');
+const overlay=document.getElementById('overlay');
+const sections=document.querySelectorAll('.section');
+function toggleSidebar(){sidebar.classList.toggle('open'); overlay.classList.toggle('active');}
+function openSection(id){sections.forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); toggleSidebar();}
+
+// Add Trade + Trade Log
+const tradeLogBody=document.querySelector('#tradeLog tbody');
+function addTrade(){
+  const asset=document.getElementById('asset').value;
+  const type=document.getElementById('type').value;
+  const tpSlBe=document.getElementById('tpSlBe').value;
+  const pl=document.getElementById('pl').value;
+  const strategy=document.getElementById('strategy').value;
+  const session=document.getElementById('session').value;
+  const duration=document.getElementById('duration').value;
+  const mood=document.getElementById('mood').value;
+  const notes=document.getElementById('notes').value;
+
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${asset}</td><td>${type}</td><td>${tpSlBe}</td><td>${pl}</td>
+  <td>${strategy}</td><td>${session}</td><td>${duration}</td><td>${mood}</td><td>${notes}</td>
+  <td><button class="delete" onclick="deleteTrade(this)">حذف</button></td>`;
+  tradeLogBody.appendChild(tr);
+
+  document.querySelectorAll('#add input').forEach(i=>i.value='');
+  document.getElementById('type').value='Buy';
+  document.getElementById('tpSlBe').value='TP';
+  document.getElementById('mood').value='هادي';
+  updateDashboard();
+  updateChart();
+}
+
+function deleteTrade(btn){btn.parentElement.parentElement.remove(); updateDashboard(); updateChart();}
+
+// Export CSV
+function exportExcel(){
+  let csv=[]; const rows=document.querySelectorAll('#tradeLog tr');
+  rows.forEach(r=>{const cols=r.querySelectorAll('th, td'); const rowData=[]; cols.forEach(c=>rowData.push(c.innerText.replace(/,/g,''))); csv.push(rowData.join(','));});
+  const csvStr=csv.join('\n'); const blob=new Blob([csvStr],{type:'text/csv'}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='TradeLog.csv'; a.click(); URL.revokeObjectURL(url);
+}
+
+// Update Settings & Dashboard
+function updateSettings(){
+  document.getElementById('initialCapital').innerText=document.getElementById('setCapital').value;
+  document.getElementById('dailyDrawdown').innerText=document.getElementById('setDD').value;
+  document.getElementById('maxDrawdown').innerText=document.getElementById('setMD').value;
+  document.getElementById('target').innerText=document.getElementById('setTarget').value;
+  document.getElementById('payout').innerText=document.getElementById('setPayout').value;
+  updateDashboard();
+  updateChart();
+}
+
+function updateDashboard(){
+  let totalPL=0;
+  const plValues=Array.from(document.querySelectorAll('#tradeLog tbody tr')).map(tr=>parseFloat(tr.children[3].innerText)||0);
+  totalPL = plValues.reduce((a,b)=>a+b,0);
+
+  const capital=parseFloat(document.getElementById('setCapital').value);
+  const payout=parseFloat(document.getElementById('setPayout').value);
+
+  document.getElementById('currentBalance').innerText=(capital+totalPL-payout).toFixed(2);
+  document.getElementById('largestWin').innerText=Math.max(...plValues,0);
+  document.getElementById('largestLoss').innerText=Math.min(...plValues,0);
+  document.getElementById('accountPercent').innerText=((capital+totalPL-payout)/capital*100).toFixed(2)+'%';
+  // اكثر استراتيجية
+  const strategies = {};
+  document.querySelectorAll('#tradeLog tbody tr').forEach(tr=>{
+    const s = tr.children[4].innerText;
+    strategies[s] = (strategies[s]||0)+1;
+  });
+  document.getElementById('mostStrategy').innerText=Object.keys(strategies).reduce((a,b)=>strategies[a]>strategies[b]?a:b,'—');
+  // اكثر جلسة
+  const sessions = {};
+  document.querySelectorAll('#tradeLog tbody tr').forEach(tr=>{
+    const s = tr.children[5].innerText;
+    sessions[s] = (sessions[s]||0)+1;
+  });
+  document.getElementById('mostSession').innerText=Object.keys(sessions).reduce((a,b)=>sessions[a]>sessions[b]?a:b,'—');
+}
+
+// Chart
+let chart;
+function updateChart(){
+  const capital = parseFloat(document.getElementById('setCapital').value);
+  const dd = parseFloat(document.getElementById('setDD').value);
+  const md = parseFloat(document.getElementById('setMD').value);
+  const target = parseFloat(document.getElementById('setTarget').value);
+
+  const trades = Array.from(document.querySelectorAll('#tradeLog tbody tr'));
+  let balance = capital;
+  const labels = [];
+  const balanceData = [];
+
+  trades.forEach((tr,i)=>{
+    const pl=parseFloat(tr.children[3].innerText)||0;
+    balance+=pl;
+    labels.push(`Trade ${i+1}`);
+    balanceData.push(balance);
+  });
+  if(labels.length===0){labels.push('Start'); balanceData.push(capital);}
+  const ddLine=new Array(balanceData.length).fill(capital-dd);
+  const mdLine=new Array(balanceData.length).fill(capital-md);
+  const targetLine=new Array(balanceData.length).fill(capital+target);
+
+  const data = {
+    labels: labels,
+    datasets:[
+      { label:'Balance', data:balanceData, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.2)', fill:true, tension:0.4 },
+      { label:'Daily DD', data:ddLine, borderColor:'#f87171', borderDash:[5,5], fill:false },
+      { label:'Max DD', data:mdLine, borderColor:'#b91c1c', borderDash:[5,5], fill:false },
+      { label:'Target', data:targetLine, borderColor:'#34d399', borderDash:[5,5], fill:false }
+    ]
+  };
+  const config={type:'line',data:data,options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:false}}}};
+  if(chart) chart.destroy();
+  const ctx=document.getElementById('dashboardChart').getContext('2d');
+  chart=new Chart(ctx,config);
+}
+updateChart();
+</script>
+
+</body>
+</html>
